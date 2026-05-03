@@ -280,7 +280,7 @@ quiz_data = [
             "Chimpanzini Bananini",
             "Orangutini Ananasini",
             "Ballerino Lololo",
-            "Gamb                                                                                        ",
+            "Gambero Spero",
         ],
         "answer": "Chimpanzini Bananini",
     },
@@ -312,6 +312,27 @@ for key, default in {
         st.session_state[key] = default
 
 
+
+
+def update_high_score():
+    st.session_state.high_score = max(
+        st.session_state.high_score, st.session_state.score
+    )
+
+
+def safe_next_question():
+    st.session_state.q_index += 1
+    st.session_state.show_feedback = False
+
+
+def render_quiz_complete():
+    update_high_score()
+    st.success("🎉 Quiz complete!")
+    st.markdown(f"**Final Score:** {st.session_state.score}")
+    st.markdown(f"**High Score:** {st.session_state.high_score}")
+    if st.button("Play Again"):
+        restart_quiz()
+        st.rerun()
 def restart_quiz():
     # Here you could write st.session_state.score to your DB before resetting
     st.session_state.score = 0
@@ -319,6 +340,7 @@ def restart_quiz():
     st.session_state.shuffled = random.sample(quiz_data, len(quiz_data))
     st.session_state.show_feedback = False
     st.session_state.correct = False
+    update_high_score()
     # Clear cached crops
     for k in list(st.session_state):
         if k.startswith("crop_"):
@@ -333,6 +355,9 @@ st.markdown(
 
 # --- Load Current Question ---
 qi = st.session_state.q_index
+if qi >= len(st.session_state.shuffled):
+    render_quiz_complete()
+    st.stop()
 item = st.session_state.shuffled[qi]
 img_path = item["image"]
 if not os.path.exists(img_path):
@@ -371,9 +396,7 @@ with col_ctrl:
                 if st.session_state.correct:
                     st.session_state.score += 1
                 else:
-                    # Update high score if needed
-                    if st.session_state.score > st.session_state.high_score:
-                        st.session_state.high_score = st.session_state.score
+                    update_high_score()
                 st.session_state.show_feedback = True
                 st.rerun()
 
@@ -395,8 +418,7 @@ with col_ctrl:
             )
             # Offer Next Question
             if st.button("Next Question"):
-                st.session_state.q_index += 1
-                st.session_state.show_feedback = False
+                safe_next_question()
                 st.rerun()
 
         else:
